@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-token-guard"
+version = "0.2.0"
+description = "Audit, cap, and lazy-load MCP tool schemas to control token spend and enforce RBAC."
+requires-python = ">=3.9"
+dependencies = ["tiktoken>=0.7.0", "rich>=13.7.0"]
+
+[project.optional-dependencies]
+agent = ["openai>=1.50.0"]
+fastmcp = ["fastmcp>=2.0.0"]
+all = ["openai>=1.50.0", "fastmcp>=2.0.0"]
+
+[tool.setuptools]
+py-modules = ["cli", "mcp_token_guard", "enterprise_tools"]
+
+[project.scripts]
+mcp-token-guard = "cli:main"

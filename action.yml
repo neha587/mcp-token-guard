@@ -1,0 +1,131 @@
+name: 'MCP Token Guard'
+description: 'Audit MCP and OpenAI tool schemas for token bloat, compare PR deltas, and enforce token budgets in CI.'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  tools:
+    description: 'Path(s) or glob(s) to tool schema JSON file(s) (comma- or space-separated).'
+    required: true
+    default: 'sample_enterprise_tools.json'
+  policy:
+    description: 'Path to policy JSON config.'
+    required: false
+    default: ''
+  budget:
+    description: 'Override token budget limit.'
+    required: false
+    default: ''
+  turns:
+    description: 'Override average turns per run for cost estimation.'
+    required: false
+    default: ''
+  model:
+    description: 'Override tokenizer model (e.g., gpt-4o).'
+    required: false
+    default: ''
+  baseline:
+    description: 'Path to baseline tool schema JSON file for PR diff.'
+    required: false
+    default: ''
+  base-ref:
+    description: 'Git ref (e.g., origin/main) to compare baseline schemas against.'
+    required: false
+    default: ''
+  fail-on-breach:
+    description: 'Fail the workflow if total schema tokens exceed the budget.'
+    required: false
+    default: 'true'
+  comment-on-pr:
+    description: 'Post the audit summary as a comment on pull requests.'
+    required: false
+    default: 'true'
+  python-version:
+    description: 'Python version to use.'
+    required: false
+    default: '3.11'
+
+outputs:
+  status:
+    description: 'Audit verdict: PASS, WARN, or FAIL.'
+    value: ${{ steps.audit.outputs.status }}
+  total-tokens:
+    description: 'Total upfront schema tokens.'
+    value: ${{ steps.audit.outputs.total-tokens }}
+  tool-count:
+    description: 'Number of tools audited.'
+    value: ${{ steps.audit.outputs.tool-count }}
+  excess-cost:
+    description: 'Estimated excess spend per 10,000 runs (USD).'
+    value: ${{ steps.audit.outputs.excess-cost }}
+  report-path:
+    description: 'Path to the generated Markdown audit report.'
+    value: ${{ steps.audit.outputs.report-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install mcp-token-guard
+      shell: bash
+      run: pip install --no-cache-dir "${{ github.action_path }}"
+
+    - name: Run MCP Token Guard Audit
+      id: audit
+      shell: bash
+      env:
+        INPUT_TOOLS: ${{ inputs.tools }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_BUDGET: ${{ inputs.budget }}
+        INPUT_TURNS: ${{ inputs.turns }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+        INPUT_FAIL_ON_BREACH: ${{ inputs.fail-on-breach }}
+      run: |
+        REPORT_PATH="${RUNNER_TEMP}/mcp-token-guard-report.md"
+        ARGS=(audit --tools "$INPUT_TOOLS" --markdown-out "$REPORT_PATH" --github-step-summary)
+
+        if [ -n "$INPUT_POLICY" ]; then
+          ARGS+=(--policy "$INPUT_POLICY")
+        elif [ -f "policy.json" ]; then
+          ARGS+=(--policy "policy.json")
+        else
+          ARGS+=(--policy "${{ github.action_path }}/policy.json")
+        fi
+
+        if [ -n "$INPUT_BUDGET" ]; then ARGS+=(--budget "$INPUT_BUDGET"); fi
+        if [ -n "$INPUT_TURNS" ]; then ARGS+=(--turns "$INPUT_TURNS"); fi
+        if [ -n "$INPUT_MODEL" ]; then ARGS+=(--model "$INPUT_MODEL"); fi
+        if [ -n "$INPUT_BASELINE" ]; then ARGS+=(--baseline "$INPUT_BASELINE"); fi
+        if [ -n "$INPUT_BASE_REF" ]; then ARGS+=(--base-ref "$INPUT_BASE_REF"); fi
+        if [ "$INPUT_FAIL_ON_BREACH" = "true" ]; then ARGS+=(--fail-on-breach); fi
+
+        echo "report-path=$REPORT_PATH" >> "$GITHUB_OUTPUT"
+
+        set +e
+        mcp-token-guard "${ARGS[@]}"
+        AUDIT_EXIT=$?
+        set -e
+        echo "audit-exit-code=$AUDIT_EXIT" >> "$GITHUB_OUTPUT"
+
+    - name: Comment on Pull Request
+      if: ${{ inputs.comment-on-pr == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPORT_PATH: ${{ steps.audit.outputs.report-path }}
+      run: |
+        if [ -f "$REPORT_PATH" ]; then
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file "$REPORT_PATH" || true
+        fi
+
+    - name: Enforce Budget Gate
+      if: ${{ steps.audit.outputs.audit-exit-code != '0' }}
+      shell: bash
+      run: exit "${{ steps.audit.outputs.audit-exit-code }}"

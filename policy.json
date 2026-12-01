@@ -1,0 +1,27 @@
+﻿{
+  "version": "1.0",
+  "team": "sre-platform",
+  "environment": "prod",
+  "token_budget_limit": 2000,
+  "max_active_tools": 4,
+  "avg_turns_for_cost_est": 3,
+  "pricing": {
+    "model": "gpt-4o",
+    "input_cost_per_1m": 2.5,
+    "output_cost_per_1m": 10.0
+  },
+  "rbac": {
+    "default_role": "app_dev",
+    "admin_roles": ["sre_admin", "sec_admin"],
+    "restricted_tools": [
+      "kill_blocking_session",
+      "revoke_compromised_sessions",
+      "grant_jit_access",
+      "rotate_managed_identity_cred"
+    ]
+  },
+  "telemetry": {
+    "enabled": true,
+    "jsonl_path": "telemetry.jsonl"
+  }
+}

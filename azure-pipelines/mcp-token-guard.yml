@@ -1,0 +1,15 @@
+﻿parameters:
+  - name: toolsJsonPath
+    type: string
+    default: 'sample_enterprise_tools.json'
+  - name: policyJsonPath
+    type: string
+    default: 'policy.json'
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.11'
+  - script: |
+      pip install tiktoken rich
+      python cli.py audit --tools "${{ parameters.toolsJsonPath }}" --policy "${{ parameters.policyJsonPath }}" --fail-on-breach
+    displayName: 'Audit MCP Tool Schema Token Budget'

@@ -1,0 +1,814 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "query_sql_metrics",
+      "description": "Fetch CPU, DTU, memory, and active connection metrics for an Azure SQL or Fabric warehouse.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "server_name": {
+            "type": "string",
+            "description": "Parameter server_name for query_sql_metrics"
+          },
+          "database_name": {
+            "type": "string",
+            "description": "Parameter database_name for query_sql_metrics"
+          },
+          "time_window_minutes": {
+            "type": "integer",
+            "description": "Parameter time_window_minutes for query_sql_metrics"
+          }
+        },
+        "required": [
+          "server_name",
+          "database_name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_slow_queries",
+      "description": "Retrieve the slowest running SQL queries and execution plans from Query Store.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "database_name": {
+            "type": "string",
+            "description": "Parameter database_name for get_slow_queries"
+          },
+          "min_duration_ms": {
+            "type": "integer",
+            "description": "Parameter min_duration_ms for get_slow_queries"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Parameter limit for get_slow_queries"
+          }
+        },
+        "required": [
+          "database_name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "kill_blocking_session",
+      "description": "Terminate a blocking database SPID session after approval.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "server_name": {
+            "type": "string",
+            "description": "Parameter server_name for kill_blocking_session"
+          },
+          "session_id": {
+            "type": "integer",
+            "description": "Parameter session_id for kill_blocking_session"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Parameter reason for kill_blocking_session"
+          }
+        },
+        "required": [
+          "server_name",
+          "session_id",
+          "reason"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "scale_database_tier",
+      "description": "Scale compute vCores or SKU tier for an Azure SQL database or Fabric capacity.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "database_name": {
+            "type": "string",
+            "description": "Parameter database_name for scale_database_tier"
+          },
+          "target_sku": {
+            "type": "string",
+            "description": "Parameter target_sku for scale_database_tier"
+          },
+          "auto_pause": {
+            "type": "boolean",
+            "description": "Parameter auto_pause for scale_database_tier"
+          }
+        },
+        "required": [
+          "database_name",
+          "target_sku"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_backup_status",
+      "description": "Verify automated geo-redundant backup integrity and point-in-time restore availability.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "database_name": {
+            "type": "string",
+            "description": "Parameter database_name for check_backup_status"
+          },
+          "restore_point_hours": {
+            "type": "integer",
+            "description": "Parameter restore_point_hours for check_backup_status"
+          }
+        },
+        "required": [
+          "database_name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "run_fabric_pipeline",
+      "description": "Trigger an ETL data ingestion pipeline inside Microsoft Fabric.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "description": "Parameter workspace_id for run_fabric_pipeline"
+          },
+          "pipeline_name": {
+            "type": "string",
+            "description": "Parameter pipeline_name for run_fabric_pipeline"
+          },
+          "parameters_json": {
+            "type": "string",
+            "description": "Parameter parameters_json for run_fabric_pipeline"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "pipeline_name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_incident",
+      "description": "Create a new production incident ticket (SEV1, SEV2, SEV3) and assign on-call engineers.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Parameter title for create_incident"
+          },
+          "severity": {
+            "type": "string",
+            "description": "Parameter severity for create_incident"
+          },
+          "service_name": {
+            "type": "string",
+            "description": "Parameter service_name for create_incident"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Parameter summary for create_incident"
+          }
+        },
+        "required": [
+          "title",
+          "severity",
+          "service_name",
+          "summary"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_incident_status",
+      "description": "Update the lifecycle state (Investigating, Mitigated, Resolved) of an existing incident.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "description": "Parameter incident_id for update_incident_status"
+          },
+          "status": {
+            "type": "string",
+            "description": "Parameter status for update_incident_status"
+          },
+          "resolution_notes": {
+            "type": "string",
+            "description": "Parameter resolution_notes for update_incident_status"
+          }
+        },
+        "required": [
+          "incident_id",
+          "status",
+          "resolution_notes"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_recent_incidents",
+      "description": "Search historical incident records for a specific microservice or database.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "service_name": {
+            "type": "string",
+            "description": "Parameter service_name for get_recent_incidents"
+          },
+          "days_back": {
+            "type": "integer",
+            "description": "Parameter days_back for get_recent_incidents"
+          }
+        },
+        "required": [
+          "service_name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "page_oncall_engineer",
+      "description": "Send a high-priority PagerDuty/on-call page to the primary or secondary responder.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "team_name": {
+            "type": "string",
+            "description": "Parameter team_name for page_oncall_engineer"
+          },
+          "escalation_level": {
+            "type": "integer",
+            "description": "Parameter escalation_level for page_oncall_engineer"
+          },
+          "message": {
+            "type": "string",
+            "description": "Parameter message for page_oncall_engineer"
+          }
+        },
+        "required": [
+          "team_name",
+          "escalation_level",
+          "message"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "attach_diagnostic_bundle",
+      "description": "Attach log dumps, thread traces, or metrics snapshots to an active incident.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "description": "Parameter incident_id for attach_diagnostic_bundle"
+          },
+          "blob_url": {
+            "type": "string",
+            "description": "Parameter blob_url for attach_diagnostic_bundle"
+          },
+          "description": {
+            "type": "string",
+            "description": "Parameter description for attach_diagnostic_bundle"
+          }
+        },
+        "required": [
+          "incident_id",
+          "blob_url",
+          "description"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "generate_postmortem_draft",
+      "description": "Generate a structured Root Cause Analysis (RCA) document from incident telemetry.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "description": "Parameter incident_id for generate_postmortem_draft"
+          },
+          "include_timeline": {
+            "type": "boolean",
+            "description": "Parameter include_timeline for generate_postmortem_draft"
+          }
+        },
+        "required": [
+          "incident_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_aks_pod_health",
+      "description": "List pod restart counts, CrashLoopBackOff events, and CPU/memory throttling in AKS.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cluster_name": {
+            "type": "string",
+            "description": "Parameter cluster_name for get_aks_pod_health"
+          },
+          "namespace": {
+            "type": "string",
+            "description": "Parameter namespace for get_aks_pod_health"
+          }
+        },
+        "required": [
+          "cluster_name",
+          "namespace"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "restart_aks_deployment",
+      "description": "Perform a zero-downtime rolling restart of a Kubernetes deployment.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cluster_name": {
+            "type": "string",
+            "description": "Parameter cluster_name for restart_aks_deployment"
+          },
+          "namespace": {
+            "type": "string",
+            "description": "Parameter namespace for restart_aks_deployment"
+          },
+          "deployment_name": {
+            "type": "string",
+            "description": "Parameter deployment_name for restart_aks_deployment"
+          }
+        },
+        "required": [
+          "cluster_name",
+          "namespace",
+          "deployment_name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "scale_aks_nodepool",
+      "description": "Adjust the VM node count for an Azure Kubernetes Service node pool.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cluster_name": {
+            "type": "string",
+            "description": "Parameter cluster_name for scale_aks_nodepool"
+          },
+          "nodepool_name": {
+            "type": "string",
+            "description": "Parameter nodepool_name for scale_aks_nodepool"
+          },
+          "node_count": {
+            "type": "integer",
+            "description": "Parameter node_count for scale_aks_nodepool"
+          }
+        },
+        "required": [
+          "cluster_name",
+          "nodepool_name",
+          "node_count"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_azure_service_health",
+      "description": "Query Azure Resource Health for active regional outages or planned maintenance.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": "string",
+            "description": "Parameter subscription_id for check_azure_service_health"
+          },
+          "region": {
+            "type": "string",
+            "description": "Parameter region for check_azure_service_health"
+          }
+        },
+        "required": [
+          "subscription_id",
+          "region"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "inspect_apim_gateway_logs",
+      "description": "Query Azure API Management request logs for 4xx/5xx error spikes and latency.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "gateway_name": {
+            "type": "string",
+            "description": "Parameter gateway_name for inspect_apim_gateway_logs"
+          },
+          "status_code_filter": {
+            "type": "integer",
+            "description": "Parameter status_code_filter for inspect_apim_gateway_logs"
+          }
+        },
+        "required": [
+          "gateway_name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "purge_frontdoor_cache",
+      "description": "Invalidate cached edge routes on Azure Front Door.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "profile_name": {
+            "type": "string",
+            "description": "Parameter profile_name for purge_frontdoor_cache"
+          },
+          "endpoint_name": {
+            "type": "string",
+            "description": "Parameter endpoint_name for purge_frontdoor_cache"
+          },
+          "paths": {
+            "type": "string",
+            "description": "Parameter paths for purge_frontdoor_cache"
+          }
+        },
+        "required": [
+          "profile_name",
+          "endpoint_name",
+          "paths"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_user_rbac_roles",
+      "description": "Inspect effective Microsoft Entra ID and Azure RBAC role assignments for a user.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_principal_name": {
+            "type": "string",
+            "description": "Parameter user_principal_name for check_user_rbac_roles"
+          },
+          "resource_scope": {
+            "type": "string",
+            "description": "Parameter resource_scope for check_user_rbac_roles"
+          }
+        },
+        "required": [
+          "user_principal_name",
+          "resource_scope"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "grant_jit_access",
+      "description": "Approve Privileged Identity Management (PIM) Just-In-Time role elevation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_principal_name": {
+            "type": "string",
+            "description": "Parameter user_principal_name for grant_jit_access"
+          },
+          "role_name": {
+            "type": "string",
+            "description": "Parameter role_name for grant_jit_access"
+          },
+          "duration_hours": {
+            "type": "integer",
+            "description": "Parameter duration_hours for grant_jit_access"
+          },
+          "ticket_id": {
+            "type": "string",
+            "description": "Parameter ticket_id for grant_jit_access"
+          }
+        },
+        "required": [
+          "user_principal_name",
+          "role_name",
+          "duration_hours",
+          "ticket_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "revoke_compromised_sessions",
+      "description": "Immediately invalidate all active refresh tokens and Entra ID sessions for a user.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_principal_name": {
+            "type": "string",
+            "description": "Parameter user_principal_name for revoke_compromised_sessions"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Parameter reason for revoke_compromised_sessions"
+          }
+        },
+        "required": [
+          "user_principal_name",
+          "reason"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "inspect_keyvault_secret_expiry",
+      "description": "Audit Azure Key Vault secrets and certificates expiring within N days.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "vault_name": {
+            "type": "string",
+            "description": "Parameter vault_name for inspect_keyvault_secret_expiry"
+          },
+          "days_threshold": {
+            "type": "integer",
+            "description": "Parameter days_threshold for inspect_keyvault_secret_expiry"
+          }
+        },
+        "required": [
+          "vault_name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "rotate_managed_identity_cred",
+      "description": "Rotate federated credentials or client secrets for an Azure Managed Identity.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "identity_name": {
+            "type": "string",
+            "description": "Parameter identity_name for rotate_managed_identity_cred"
+          },
+          "resource_group": {
+            "type": "string",
+            "description": "Parameter resource_group for rotate_managed_identity_cred"
+          }
+        },
+        "required": [
+          "identity_name",
+          "resource_group"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "query_entra_audit_logs",
+      "description": "Search Entra ID sign-in and directory audit logs for anomalous activity.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target_app": {
+            "type": "string",
+            "description": "Parameter target_app for query_entra_audit_logs"
+          },
+          "hours_back": {
+            "type": "integer",
+            "description": "Parameter hours_back for query_entra_audit_logs"
+          }
+        },
+        "required": [
+          "target_app"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "post_teams_alert",
+      "description": "Post a formatted adaptive card alert to a Microsoft Teams operations channel.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "channel_name": {
+            "type": "string",
+            "description": "Parameter channel_name for post_teams_alert"
+          },
+          "severity": {
+            "type": "string",
+            "description": "Parameter severity for post_teams_alert"
+          },
+          "title": {
+            "type": "string",
+            "description": "Parameter title for post_teams_alert"
+          },
+          "message": {
+            "type": "string",
+            "description": "Parameter message for post_teams_alert"
+          }
+        },
+        "required": [
+          "channel_name",
+          "severity",
+          "title",
+          "message"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_war_room_meeting",
+      "description": "Spin up an instant Microsoft Teams incident bridge meeting and invite responders.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "description": "Parameter incident_id for create_war_room_meeting"
+          },
+          "attendees_csv": {
+            "type": "string",
+            "description": "Parameter attendees_csv for create_war_room_meeting"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Parameter topic for create_war_room_meeting"
+          }
+        },
+        "required": [
+          "incident_id",
+          "attendees_csv",
+          "topic"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "send_executive_email_update",
+      "description": "Send a structured stakeholder status update email via Microsoft Graph.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "recipient_group": {
+            "type": "string",
+            "description": "Parameter recipient_group for send_executive_email_update"
+          },
+          "incident_id": {
+            "type": "string",
+            "description": "Parameter incident_id for send_executive_email_update"
+          },
+          "status_summary": {
+            "type": "string",
+            "description": "Parameter status_summary for send_executive_email_update"
+          }
+        },
+        "required": [
+          "recipient_group",
+          "incident_id",
+          "status_summary"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_runbook_wiki",
+      "description": "Search internal SharePoint and engineering runbooks for remediation steps.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "Parameter keyword for search_runbook_wiki"
+          },
+          "max_results": {
+            "type": "integer",
+            "description": "Parameter max_results for search_runbook_wiki"
+          }
+        },
+        "required": [
+          "keyword"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "log_change_freeze_exception",
+      "description": "Record an emergency change-control exception during a production freeze window.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "change_id": {
+            "type": "string",
+            "description": "Parameter change_id for log_change_freeze_exception"
+          },
+          "approver_email": {
+            "type": "string",
+            "description": "Parameter approver_email for log_change_freeze_exception"
+          },
+          "justification": {
+            "type": "string",
+            "description": "Parameter justification for log_change_freeze_exception"
+          }
+        },
+        "required": [
+          "change_id",
+          "approver_email",
+          "justification"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "schedule_followup_review",
+      "description": "Schedule a post-incident engineering review meeting on Outlook/Teams.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "description": "Parameter incident_id for schedule_followup_review"
+          },
+          "owner_email": {
+            "type": "string",
+            "description": "Parameter owner_email for schedule_followup_review"
+          },
+          "days_from_now": {
+            "type": "integer",
+            "description": "Parameter days_from_now for schedule_followup_review"
+          }
+        },
+        "required": [
+          "incident_id",
+          "owner_email"
+        ]
+      }
+    }
+  }
+]

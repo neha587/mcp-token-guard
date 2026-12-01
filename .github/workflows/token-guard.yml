@@ -1,0 +1,37 @@
+name: MCP Token Guard CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  test-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install and run unit tests
+        run: |
+          pip install --no-cache-dir .
+          python -m unittest discover -s tests -v
+
+      - name: Run MCP Token Guard Action (demo catalog)
+        uses: ./
+        with:
+          tools: 'sample_enterprise_tools.json'
+          budget: '3500'
+          fail-on-breach: 'true'
+          comment-on-pr: 'true'
