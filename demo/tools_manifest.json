@@ -1,0 +1,763 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "search_flights",
+      "description": "Search corporate-contracted flights between two IATA airport codes, returning fares, schedules, cabin compliance, and CO2 estimates.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "origin_airport": {
+            "type": "string"
+          },
+          "destination_airport": {
+            "type": "string"
+          },
+          "departure_date": {
+            "type": "string"
+          },
+          "cabin_class": {
+            "default": "economy",
+            "enum": [
+              "economy",
+              "premium_economy",
+              "business"
+            ],
+            "type": "string"
+          },
+          "max_stops": {
+            "default": 1,
+            "type": "integer"
+          },
+          "corporate_preferred_only": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "origin_airport",
+          "destination_airport",
+          "departure_date"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_flight_details",
+      "description": "Retrieve detailed fare rules, layover durations, aircraft type, Wi-Fi availability, and change/refund penalties for a specific flight.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "flight_id": {
+            "type": "string"
+          },
+          "departure_date": {
+            "type": "string"
+          },
+          "include_fare_rules": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "flight_id",
+          "departure_date"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "hold_flight_booking",
+      "description": "Place a temporary 24-hour corporate courtesy hold on a selected flight itinerary without charging the corporate card.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "flight_id": {
+            "type": "string"
+          },
+          "traveler_email": {
+            "type": "string"
+          },
+          "cost_center": {
+            "type": "string"
+          },
+          "hold_hours": {
+            "default": 24,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "flight_id",
+          "traveler_email",
+          "cost_center"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "cancel_flight_booking",
+      "description": "Cancel an active corporate flight reservation by PNR and calculate refundable amount or unused airline travel credit.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "pnr": {
+            "type": "string"
+          },
+          "cancellation_reason": {
+            "type": "string"
+          },
+          "request_travel_credit": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pnr",
+          "cancellation_reason"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_seat_map",
+      "description": "Inspect real-time seat availability, exit-row legroom options, and paid seat upgrade fees for a flight.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "flight_id": {
+            "type": "string"
+          },
+          "departure_date": {
+            "type": "string"
+          },
+          "cabin_class": {
+            "default": "economy",
+            "enum": [
+              "economy",
+              "premium_economy",
+              "business"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "flight_id",
+          "departure_date"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_airline_baggage_rules",
+      "description": "Check carry-on weight limits, checked bag allowances, and corporate-waived baggage fees for an airline and route type.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "carrier_code": {
+            "type": "string"
+          },
+          "fare_tier": {
+            "default": "standard_corporate",
+            "enum": [
+              "basic",
+              "standard_corporate",
+              "flex_corporate"
+            ],
+            "type": "string"
+          },
+          "route_type": {
+            "default": "international",
+            "enum": [
+              "domestic",
+              "international"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "carrier_code"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "estimate_rail_fare",
+      "description": "Compare intercity rail schedules, journey durations, and corporate ticket fares as a low-carbon alternative to short-haul flights.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "origin_station": {
+            "type": "string"
+          },
+          "destination_station": {
+            "type": "string"
+          },
+          "travel_date": {
+            "type": "string"
+          },
+          "rail_class": {
+            "default": "standard",
+            "enum": [
+              "standard",
+              "first_class"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin_station",
+          "destination_station",
+          "travel_date"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_hotels",
+      "description": "Search corporate-negotiated business hotels in a destination city, filtering by office proximity, rate cap, and breakfast/Wi-Fi inclusion.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "check_in_date": {
+            "type": "string"
+          },
+          "check_out_date": {
+            "type": "string"
+          },
+          "near_landmark_or_office": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_nightly_rate_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "preferred_vendors_only": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "city",
+          "check_in_date",
+          "check_out_date"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_hotel_policy",
+      "description": "Retrieve the corporate nightly hotel rate cap, city tier classification, and free-cancellation deadline for a given city and employee band.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "employee_band": {
+            "default": "IC",
+            "enum": [
+              "IC",
+              "manager",
+              "director",
+              "vp"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "city",
+          "country_code"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "book_hotel",
+      "description": "Reserve a corporate-rate hotel room using the employee travel profile and charge guarantee on the corporate lodge card.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "hotel_id": {
+            "type": "string"
+          },
+          "check_in_date": {
+            "type": "string"
+          },
+          "check_out_date": {
+            "type": "string"
+          },
+          "traveler_email": {
+            "type": "string"
+          },
+          "cost_center": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hotel_id",
+          "check_in_date",
+          "check_out_date",
+          "traveler_email",
+          "cost_center"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "cancel_hotel_booking",
+      "description": "Cancel an existing hotel reservation and verify whether any late-cancellation penalty applies.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmation_id": {
+            "type": "string"
+          },
+          "cancellation_reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirmation_id",
+          "cancellation_reason"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_airport_transfers",
+      "description": "Compare approved airport shuttle, express train, corporate taxi, and rideshare options between an airport and destination.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "airport_code": {
+            "type": "string"
+          },
+          "destination_address": {
+            "type": "string"
+          },
+          "arrival_time_iso": {
+            "type": "string"
+          },
+          "passenger_count": {
+            "default": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "airport_code",
+          "destination_address",
+          "arrival_time_iso"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reserve_rental_car",
+      "description": "Book a corporate-contracted rental car with pre-negotiated CDW/liability coverage and unlimited mileage.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "pickup_location": {
+            "type": "string"
+          },
+          "pickup_date": {
+            "type": "string"
+          },
+          "return_date": {
+            "type": "string"
+          },
+          "vehicle_class": {
+            "default": "compact",
+            "enum": [
+              "compact",
+              "intermediate",
+              "ev_sedan"
+            ],
+            "type": "string"
+          },
+          "insurance_included": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pickup_location",
+          "pickup_date",
+          "return_date"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_travel_policy",
+      "description": "Validate trip parameters against corporate advance-booking windows, international cabin eligibility, and manager approval thresholds.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "trip_type": {
+            "enum": [
+              "domestic",
+              "international"
+            ],
+            "type": "string"
+          },
+          "advance_booking_days": {
+            "type": "integer"
+          },
+          "flight_duration_hours": {
+            "type": "number"
+          },
+          "requested_cabin": {
+            "default": "economy",
+            "enum": [
+              "economy",
+              "premium_economy",
+              "business"
+            ],
+            "type": "string"
+          },
+          "estimated_total_usd": {
+            "default": 0.0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "trip_type",
+          "advance_booking_days",
+          "flight_duration_hours"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "calculate_per_diem",
+      "description": "Calculate official corporate daily meal and incidental per-diem allowance by city, country, and trip duration.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "trip_days": {
+            "type": "integer"
+          },
+          "include_first_last_day_proration": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "city",
+          "country_code",
+          "trip_days"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "submit_expense_claim",
+      "description": "Create and submit an itemized corporate expense line item linked to a trip ID, cost center, and receipt validation status.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "trip_id": {
+            "type": "string"
+          },
+          "cost_center": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "airfare",
+              "lodging",
+              "meals",
+              "ground_transport",
+              "visa_fees"
+            ],
+            "type": "string"
+          },
+          "amount_usd": {
+            "type": "number"
+          },
+          "merchant_name": {
+            "type": "string"
+          },
+          "receipt_attached": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "trip_id",
+          "cost_center",
+          "category",
+          "amount_usd",
+          "merchant_name"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_expense_status",
+      "description": "Check the current approval stage, audit flags, and scheduled reimbursement payout date for an expense claim.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "expense_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expense_id"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "request_manager_approval",
+      "description": "Trigger an out-of-policy travel exception approval workflow to the traveler's reporting manager with cost delta context.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "traveler_email": {
+            "type": "string"
+          },
+          "manager_email": {
+            "type": "string"
+          },
+          "exception_type": {
+            "enum": [
+              "short_notice",
+              "cabin_upgrade",
+              "hotel_cap_exceeded",
+              "budget_override"
+            ],
+            "type": "string"
+          },
+          "estimated_delta_usd": {
+            "type": "number"
+          },
+          "justification": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "traveler_email",
+          "manager_email",
+          "exception_type",
+          "estimated_delta_usd",
+          "justification"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_cost_center_budget",
+      "description": "Check remaining travel and entertainment (T&E) budget allocation and utilization percentage for a department cost center.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "cost_center": {
+            "type": "string"
+          },
+          "fiscal_quarter": {
+            "default": "Q4",
+            "enum": [
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "cost_center"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_preferred_vendors",
+      "description": "List contracted preferred travel suppliers and corporate discount codes for a given category and geographic region.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "airlines",
+              "hotels",
+              "rental_cars",
+              "rail"
+            ],
+            "type": "string"
+          },
+          "region": {
+            "default": "AMER",
+            "enum": [
+              "AMER",
+              "EMEA",
+              "APAC"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "category"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_visa_requirements",
+      "description": "Check business visa, eTA/ESTA authorization, and minimum passport validity requirements for international travel.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "passport_country_code": {
+            "type": "string"
+          },
+          "destination_country_code": {
+            "type": "string"
+          },
+          "visit_purpose": {
+            "default": "business_meetings",
+            "enum": [
+              "business_meetings",
+              "conference",
+              "technical_support"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "passport_country_code",
+          "destination_country_code"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "convert_currency_corporate",
+      "description": "Convert foreign travel expenses using the official corporate treasury accounting exchange rate for expense reporting.",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "from_currency": {
+            "type": "string"
+          },
+          "to_currency": {
+            "default": "USD",
+            "type": "string"
+          },
+          "rate_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "amount",
+          "from_currency"
+        ],
+        "type": "object"
+      }
+    }
+  }
+]
