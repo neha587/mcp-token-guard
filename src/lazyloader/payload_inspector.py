@@ -1,4 +1,4 @@
-"""Wire-level payload inspector proving what is actually sent to the LLM on each turn."""
+"""Wire-level payload inspector that measures prompt text tokens vs. tool-schema tokens."""
 
 from __future__ import annotations
 
@@ -6,12 +6,12 @@ import json
 from dataclasses import dataclass
 from typing import Any, Dict, List
 
-from mcp_token_guard import count_tokens, measure_schema_tokens
+from lazyloader.token_auditor import count_tokens, measure_schema_tokens
 
 
 @dataclass
-class TurnPayloadSnapshot:
-    mode: str
+class RequestPayloadReport:
+    agent_name: str
     turn: int
     user_prompt: str
     message_tokens: int
@@ -23,27 +23,28 @@ class TurnPayloadSnapshot:
 
 
 class PayloadInspector:
-    """Measures outbound LLM payloads (messages vs. tools) using tiktoken."""
+    """Captures every outbound LLM request and separates prompt tokens from tool-schema tokens."""
 
     def __init__(self, model: str = "gpt-4o"):
         self.model = model
-        self.snapshots: List[TurnPayloadSnapshot] = []
+        self.reports: List[RequestPayloadReport] = []
 
-    def inspect_request(
+    def record_request(
         self,
-        mode: str,
+        agent_name: str,
         turn: int,
         user_prompt: str,
         messages: List[Dict[str, Any]],
         tools: List[Dict[str, Any]],
         tools_invoked: List[str] | None = None,
-    ) -> TurnPayloadSnapshot:
+    ) -> RequestPayloadReport:
         serialized_messages = json.dumps(messages, separators=(",", ":"), default=str)
         message_tokens = count_tokens(serialized_messages, model=self.model)
-        schema_tokens = measure_schema_tokens(tools, model=self.model) if tools else 0
+        schema_tokens = measure_schema_tokens(tools, model=self.model)
         tool_names = [t.get("function", t).get("name", "unknown") for t in tools]
-        snap = TurnPayloadSnapshot(
-            mode=mode,
+
+        report = RequestPayloadReport(
+            agent_name=agent_name,
             turn=turn,
             user_prompt=user_prompt,
             message_tokens=message_tokens,
@@ -53,11 +54,13 @@ class PayloadInspector:
             exposed_tool_names=tool_names,
             tools_invoked=list(tools_invoked or []),
         )
-        self.snapshots.append(snap)
-        return snap
+        self.reports.append(report)
+        return report
 
-    def total_schema_tokens(self, mode: str) -> int:
-        return sum(s.schema_tokens for s in self.snapshots if s.mode == mode)
+    def total_schema_tokens(self, agent_name: str | None = None) -> int:
+        items = self.reports if agent_name is None else [r for r in self.reports if r.agent_name == agent_name]
+        return sum(r.schema_tokens for r in items)
 
-    def total_input_tokens(self, mode: str) -> int:
-        return sum(s.total_input_tokens for s in self.snapshots if s.mode == mode)
+    def total_input_tokens(self, agent_name: str | None = None) -> int:
+        items = self.reports if agent_name is None else [r for r in self.reports if r.agent_name == agent_name]
+        return sum(r.total_input_tokens for r in items)

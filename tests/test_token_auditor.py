@@ -7,16 +7,16 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
 
-from mcp_token_guard import (  # noqa: E402
-    MCPTokenAuditor,
+from lazyloader.token_auditor import (  # noqa: E402
+    TokenAuditor,
     compare_audit_reports,
     format_audit_markdown,
     load_schemas_from_paths,
 )
-
 
 SAMPLE_TOOLS_MCP = {
     "tools": [
@@ -49,7 +49,7 @@ SAMPLE_TOOLS_MCP = {
 }
 
 
-class TestMCPTokenGuard(unittest.TestCase):
+class TestTokenAuditor(unittest.TestCase):
     def test_load_schemas_supports_mcp_tools_wrapper_and_globs(self):
         with tempfile.TemporaryDirectory() as tmp:
             p1 = Path(tmp) / "a.tools.json"
@@ -74,10 +74,10 @@ class TestMCPTokenGuard(unittest.TestCase):
             {"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}}
             for t in SAMPLE_TOOLS_MCP["tools"]
         ]
-        pass_report = MCPTokenAuditor(budget_limit=5000).audit_schemas(schemas)
+        pass_report = TokenAuditor(budget_limit=5000).audit_schemas(schemas)
         self.assertEqual(pass_report.status, "PASS")
 
-        fail_report = MCPTokenAuditor(budget_limit=50).audit_schemas(schemas)
+        fail_report = TokenAuditor(budget_limit=50).audit_schemas(schemas)
         self.assertEqual(fail_report.status, "FAIL")
         self.assertGreater(fail_report.est_excess_cost_10k_runs, 0)
         heaviest = fail_report.top_heaviest_tools[0]
@@ -87,7 +87,7 @@ class TestMCPTokenGuard(unittest.TestCase):
         self.assertIn("large enum", heaviest["hint"])
 
     def test_compare_and_markdown_output(self):
-        auditor = MCPTokenAuditor(budget_limit=100)
+        auditor = TokenAuditor(budget_limit=100)
         base_schemas = [{"type": "function", "function": {"name": "t1", "description": "Short", "parameters": {"type": "object", "properties": {}}}}]
         curr_schemas = base_schemas + [
             {"type": "function", "function": {"name": "t2", "description": "Another tool with a longer description", "parameters": {"type": "object", "properties": {}}}}
@@ -112,12 +112,14 @@ class TestMCPTokenGuard(unittest.TestCase):
             tools_path.write_text(json.dumps(SAMPLE_TOOLS_MCP), encoding="utf-8")
 
             env = os.environ.copy()
+            env["PYTHONPATH"] = str(SRC)
             env["GITHUB_STEP_SUMMARY"] = str(summary_path)
 
             proc = subprocess.run(
                 [
                     sys.executable,
-                    str(ROOT / "cli.py"),
+                    "-m",
+                    "lazyloader.cli",
                     "audit",
                     "--tools",
                     str(tools_path),
@@ -129,8 +131,6 @@ class TestMCPTokenGuard(unittest.TestCase):
                     "--json-out",
                     str(json_path),
                     "--github-step-summary",
-                    "--telemetry-out",
-                    str(Path(tmp) / "tel.jsonl"),
                 ],
                 env=env,
                 capture_output=True,

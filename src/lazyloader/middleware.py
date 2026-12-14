@@ -1,4 +1,4 @@
-"""Static-surface Lazy-Loading MCP Proxy exposing only search_tools + call_tool."""
+"""LazyLoaderMiddleware: collapses N upstream MCP tools into 2 static meta-tools."""
 
 from __future__ import annotations
 
@@ -7,14 +7,13 @@ import json
 from typing import Any, Callable, Dict, List
 
 
-class LazyLoadingMCPProxy:
+class LazyLoaderMiddleware:
     """
-    Middleware proxy sitting between an AI agent and an upstream MCP server.
+    Middleware sitting between an AI agent and an MCP server.
 
-    Unlike standard MCP hosts that serialize all N tool schemas into every LLM call,
-    this proxy exposes ONLY 2 static meta-tools (`search_tools` and `call_tool`),
-    keeping the top-level `tools` array constant (prompt-cache friendly) while
-    loading individual tool schemas on demand inside tool-call responses.
+    Instead of sending all N tool schemas in every LLM request, it exposes only:
+      1. `search_tools(query, top_k)` — finds matching tools and returns their schemas on demand
+      2. `call_tool(tool_name, arguments)` — executes the chosen upstream MCP tool
     """
 
     def __init__(self, catalog: Dict[str, Dict[str, Any]]):
@@ -23,9 +22,11 @@ class LazyLoadingMCPProxy:
         self.called_tools: List[str] = []
 
     @classmethod
-    def from_fastmcp(cls, mcp_instance: Any) -> "LazyLoadingMCPProxy":
+    def from_mcp_server(cls, mcp_instance: Any) -> "LazyLoaderMiddleware":
+        """Inspect a FastMCP server instance and build the internal tool catalog."""
         catalog: Dict[str, Dict[str, Any]] = {}
         raw_tools = getattr(getattr(mcp_instance, "_tool_manager", None), "_tools", None)
+
         if raw_tools is not None:
             for name, tool_obj in raw_tools.items():
                 fn = getattr(tool_obj, "fn", None) or getattr(tool_obj, "run", None)
@@ -59,15 +60,15 @@ class LazyLoadingMCPProxy:
                 catalog[name] = {"name": name, "description": doc, "fn": fn, "schema": schema}
 
         if not catalog:
-            raise RuntimeError("No tools found on FastMCP instance.")
+            raise RuntimeError("No tools found on MCP server instance.")
         return cls(catalog=catalog)
 
-    def get_all_full_schemas(self) -> List[Dict[str, Any]]:
-        """Baseline mode: every tool schema is sent on every turn."""
+    def get_all_tool_schemas(self) -> List[Dict[str, Any]]:
+        """Return every upstream tool schema (useful for manifest export or baseline comparison)."""
         return [item["schema"] for item in self.catalog.values()]
 
-    def get_proxy_schemas(self) -> List[Dict[str, Any]]:
-        """Token-Guard Proxy mode: static 2-tool surface sent to the LLM."""
+    def get_exposed_schemas(self) -> List[Dict[str, Any]]:
+        """Return ONLY the 2 static meta-tools sent to the LLM on every request."""
         return [
             {
                 "type": "function",
@@ -123,7 +124,7 @@ class LazyLoadingMCPProxy:
         scored.sort(key=lambda x: x[0], reverse=True)
         top = scored[:max(1, top_k)]
         if not top:
-            return json.dumps({"matches": [], "message": "No matching tools found. Try broader travel/expense keywords."})
+            return json.dumps({"matches": [], "message": "No matching tools found. Try broader keywords."})
 
         matches = []
         for _, name, fn_schema in top:
@@ -136,12 +137,11 @@ class LazyLoadingMCPProxy:
         if tool_name not in self.catalog:
             return json.dumps({"error": f"Unknown tool '{tool_name}'. Call search_tools first."})
         fn: Callable = self.catalog[tool_name]["fn"]
-        args = arguments or {}
         if tool_name not in self.called_tools:
             self.called_tools.append(tool_name)
-        return str(fn(**args))
+        return str(fn(**(arguments or {})))
 
-    def execute_proxy_tool(self, name: str, arguments: Dict[str, Any]) -> str:
+    def execute_meta_tool(self, name: str, arguments: Dict[str, Any]) -> str:
         if name == "search_tools":
             return self.search_tools(
                 query=str(arguments.get("query", "")),
@@ -152,4 +152,4 @@ class LazyLoadingMCPProxy:
                 tool_name=str(arguments.get("tool_name", "")),
                 arguments=arguments.get("arguments") or {},
             )
-        return json.dumps({"error": f"Proxy only exposes search_tools and call_tool, got '{name}'."})
+        return json.dumps({"error": f"LazyLoaderMiddleware only exposes search_tools and call_tool, got '{name}'."})

@@ -1,23 +1,77 @@
-# MCP Token Guard & Dynamic Lazy Loader
+# MCP Token Guard & LazyLoader
 
-A drop-in toolkit to **measure, cap, and reduce MCP tool-schema token bloat**—built for immediate engineering adoption and FinOps governance.
+A practical toolkit to **debunk, audit, and eliminate MCP tool-schema token bloat**.
 
-## What You Can Run Right Now
+---
 
-1. **Pre-Flight / CI Schema Token Audit (Immediate Enforcement Lever):**
-   Scan *any* team's exported MCP or OpenAI tool JSON file and block bloated catalogs before deployment:
-   ```bash
-   python cli.py audit --tools sample_enterprise_tools.json --budget 2000 --fail-on-breach
+## The Myth We Are Breaking
+
+Many teams assume: *"If I write the tool's name in my prompt (e.g., `Use calculate_per_diem`), the LLM only loads that one tool's schema."*
+
+**That is false.** Standard MCP hosts serialize **every connected tool's full JSON schema** into every LLM request—even on a simple greeting or when a single tool is named in the prompt.
+
+---
+
+## Repository Structure
+
+```text
+mcp-token-guard/
+├── .github/workflows/
+│   └── token-guard.yml              # CI workflow (runs tests & self-tests the GitHub Action)
+├── action.yml                       # Reusable GitHub Action (must live at repo root)
+├── policy.json                      # Default token budget & pricing config
+├── pyproject.toml                   # Python package (`lazyloader`) + CLI (`mcp-token-guard`)
+│
+├── src/lazyloader/                  # Reusable Python package
+│   ├── middleware.py                # LazyLoaderMiddleware (exposes only search_tools + call_tool)
+│   ├── token_auditor.py             # TokenAuditor + tiktoken measurement + Markdown reports
+│   ├── payload_inspector.py         # Measures prompt tokens vs. tool-schema tokens per request
+│   └── cli.py                       # `mcp-token-guard` CLI used by action.yml
+│
+├── travel_agent/                    # Realistic 22-tool Corporate Travel & Expense demo
+│   ├── travel_mcp_server.py         # 22-tool MCP server (Flights, Hotels, Policy & Expenses)
+│   ├── export_tools_manifest.py     # Exports tools_manifest.json for the CI gate
+│   ├── tools_manifest.json          # Exported 22-tool schema catalog
+│   ├── agent_without_lazyloader.py  # Direct MCP agent (proves all 22 schemas are sent!)
+│   ├── agent_with_lazyloader.py     # Same agent integrated with LazyLoaderMiddleware (2 tools!)
+│   └── compare_agents.py            # Side-by-side comparison & cost savings
+│
+└── tests/
+    ├── test_token_auditor.py        # CI auditor & CLI tests
+    └── test_travel_agent_demo.py    # LazyLoaderMiddleware & Travel Agent demo tests
+```
+
+---
+
+## 1. Run the Travel Agent Demo (Myth-Buster + LazyLoader)
+
+1. **Export schemas & run the CI budget check:**
+   ```powershell
+   python travel_agent/export_tools_manifest.py
+   python -m pip install -e .
+   mcp-token-guard audit --tools travel_agent/tools_manifest.json --budget 2000 --fail-on-breach
    ```
 
-2. **Side-by-Side Lazy-Loading Benchmark + RBAC + LRU Cap Proof:**
-   ```bash
-   python cli.py demo --tools sample_enterprise_tools.json --cap 4 --role app_dev
+2. **See the agent WITHOUT LazyLoader (proves all 22 schemas are sent even on a greeting or named tool):**
+   ```powershell
+   python travel_agent/agent_without_lazyloader.py
    ```
 
-## Using the GitHub Action in Other Repositories
+3. **See the agent WITH LazyLoader (only 2 static meta-tools sent):**
+   ```powershell
+   python travel_agent/agent_with_lazyloader.py
+   ```
 
-Other teams can drop this into any repository to measure MCP/OpenAI tool-schema tokens, see PR token deltas, post PR comments, and block budget breaches:
+4. **Run the side-by-side comparison:**
+   ```powershell
+   python travel_agent/compare_agents.py
+   ```
+
+---
+
+## 2. Use the Reusable GitHub Action in Other Repositories
+
+Other teams can drop this into `.github/workflows/token-guard.yml` in their own repo:
 
 ```yaml
 name: MCP Token Guard
@@ -44,11 +98,3 @@ jobs:
           fail-on-breach: 'true'
           comment-on-pr: 'true'
 ```
-
-### Supported Tool Schema Formats
-- OpenAI function tool arrays (`[{"type": "function", "function": {...}}]`)
-- MCP `tools/list` JSON payloads (`{"tools": [{"name": ..., "description": ..., "inputSchema": ...}]}` or raw arrays)
-
-## When to Use Built-In Tool Search vs. This Proxy
-- **Use Built-In Platform Tool Search (`defer_loading` / Foundry / Responses API):** When you use a supported model/API in a single-stack setup and only need basic deferred schema lookup.
-- **Use This Proxy / Gateway Pattern:** When you need **cross-model portability**, **pre-discovery RBAC filtering**, **strict LRU active-tool caps** in long multi-turn sessions, or **CI/gateway token-budget enforcement** across multiple MCP servers.

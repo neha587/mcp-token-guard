@@ -28,10 +28,10 @@ jobs:
           pip install --no-cache-dir .
           python -m unittest discover -s tests -v
 
-      - name: Run MCP Token Guard Action (demo catalog)
+      - name: Run MCP Token Guard Action (travel_agent catalog)
         uses: ./
         with:
-          tools: 'sample_enterprise_tools.json'
-          budget: '3500'
+          tools: 'travel_agent/tools_manifest.json'
+          budget: '2500'
           fail-on-breach: 'true'
           comment-on-pr: 'true'
