@@ -10,9 +10,7 @@ requires-python = ">=3.9"
 dependencies = ["tiktoken>=0.7.0", "rich>=13.7.0"]
 
 [project.optional-dependencies]
-agent = ["openai>=1.50.0"]
-fastmcp = ["fastmcp>=2.0.0"]
-all = ["openai>=1.50.0", "fastmcp>=2.0.0"]
+demo = ["agent-framework>=1.0.0", "fastmcp>=2.0.0", "openai>=1.50.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

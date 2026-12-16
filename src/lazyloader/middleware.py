@@ -22,8 +22,8 @@ class LazyLoaderMiddleware:
         self.called_tools: List[str] = []
 
     @classmethod
-    def from_mcp_server(cls, mcp_instance: Any) -> "LazyLoaderMiddleware":
-        """Inspect a FastMCP server instance and build the internal tool catalog."""
+    async def afrom_mcp_server(cls, mcp_instance: Any) -> "LazyLoaderMiddleware":
+        """Async version of from_mcp_server for use inside an active asyncio event loop."""
         catalog: Dict[str, Dict[str, Any]] = {}
         raw_tools = getattr(getattr(mcp_instance, "_tool_manager", None), "_tools", None)
 
@@ -38,14 +38,7 @@ class LazyLoaderMiddleware:
                 }
                 catalog[name] = {"name": name, "description": doc, "fn": fn, "schema": schema}
         else:
-            try:
-                tools = asyncio.run(mcp_instance.list_tools(run_middleware=False))
-            except RuntimeError:
-                loop = asyncio.new_event_loop()
-                try:
-                    tools = loop.run_until_complete(mcp_instance.list_tools(run_middleware=False))
-                finally:
-                    loop.close()
+            tools = await mcp_instance.list_tools(run_middleware=False)
             for tool_obj in tools:
                 name = getattr(tool_obj, "name", None)
                 if not name:
@@ -62,6 +55,22 @@ class LazyLoaderMiddleware:
         if not catalog:
             raise RuntimeError("No tools found on MCP server instance.")
         return cls(catalog=catalog)
+
+    @classmethod
+    def from_mcp_server(cls, mcp_instance: Any) -> "LazyLoaderMiddleware":
+        """Inspect a FastMCP server instance and build the internal tool catalog."""
+        try:
+            asyncio.get_running_loop()
+            in_running_loop = True
+        except RuntimeError:
+            in_running_loop = False
+
+        if not in_running_loop:
+            return asyncio.run(cls.afrom_mcp_server(mcp_instance))
+
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, cls.afrom_mcp_server(mcp_instance)).result()
 
     def get_all_tool_schemas(self) -> List[Dict[str, Any]]:
         """Return every upstream tool schema (useful for manifest export or baseline comparison)."""
@@ -153,3 +162,32 @@ class LazyLoaderMiddleware:
                 arguments=arguments.get("arguments") or {},
             )
         return json.dumps({"error": f"LazyLoaderMiddleware only exposes search_tools and call_tool, got '{name}'."})
+
+    def as_maf_tools(self) -> List[Any]:
+        """Return Microsoft Agent Framework FunctionTools for `search_tools` and `call_tool`."""
+        from agent_framework import FunctionTool
+
+        schemas = self.get_exposed_schemas()
+        search_schema = schemas[0]["function"]
+        call_schema = schemas[1]["function"]
+
+        def _search(query: str, top_k: int = 3) -> str:
+            return self.search_tools(query=query, top_k=top_k)
+
+        def _call(tool_name: str, arguments: dict | None = None) -> str:
+            return self.call_tool(tool_name=tool_name, arguments=arguments)
+
+        return [
+            FunctionTool(
+                name=search_schema["name"],
+                description=search_schema["description"],
+                func=_search,
+                input_model=search_schema["parameters"],
+            ),
+            FunctionTool(
+                name=call_schema["name"],
+                description=call_schema["description"],
+                func=_call,
+                input_model=call_schema["parameters"],
+            ),
+        ]

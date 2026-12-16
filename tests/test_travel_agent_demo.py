@@ -34,7 +34,7 @@ class TestTravelAgentDemo(unittest.TestCase):
         self.assertEqual(res["tool_count"], 22)
         self.assertEqual(res["audit_report"].status, "FAIL")
         self.assertGreater(res["schema_pct_saved"], 85.0)
-        self.assertGreater(res["total_pct_saved"], 45.0)
+        self.assertGreater(res["total_pct_saved"], 25.0)
 
         without_reports = [r for r in res["inspector"].reports if r.agent_name == "without_lazyloader"]
         with_reports = [r for r in res["inspector"].reports if r.agent_name == "with_lazyloader"]

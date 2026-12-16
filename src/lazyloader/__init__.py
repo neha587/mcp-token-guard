@@ -1,7 +1,7 @@
 """lazyloader: Audit MCP tool-schema token bloat and lazy-load tools at runtime."""
 
 from lazyloader.middleware import LazyLoaderMiddleware
-from lazyloader.payload_inspector import PayloadInspector, RequestPayloadReport
+from lazyloader.payload_inspector import MAFPayloadInspectorMiddleware, PayloadInspector, RequestPayloadReport
 from lazyloader.token_auditor import (
     AuditReport,
     TokenAuditor,
@@ -16,6 +16,7 @@ from lazyloader.token_auditor import (
 __all__ = [
     "AuditReport",
     "LazyLoaderMiddleware",
+    "MAFPayloadInspectorMiddleware",
     "PayloadInspector",
     "RequestPayloadReport",
     "TokenAuditor",

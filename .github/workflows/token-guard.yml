@@ -25,7 +25,7 @@ jobs:
 
       - name: Install and run unit tests
         run: |
-          pip install --no-cache-dir .
+          pip install --no-cache-dir ".[demo]"
           python -m unittest discover -s tests -v
 
       - name: Run MCP Token Guard Action (travel_agent catalog)
