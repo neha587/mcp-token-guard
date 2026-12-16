@@ -28,7 +28,7 @@ for p in (str(ROOT), str(SRC)):
 
 from lazyloader import MAFPayloadInspectorMiddleware, PayloadInspector  # noqa: E402
 from travel_agent import DEMO_PROMPTS  # noqa: E402
-from travel_agent.simulated_chat_client import create_maf_chat_client  # noqa: E402
+from travel_agent.simulated_chat_client import create_maf_chat_client, has_live_llm_credentials  # noqa: E402
 
 SERVER_SCRIPT = Path(__file__).resolve().parent / "travel_mcp_server.py"
 
@@ -77,20 +77,24 @@ def run_agent_without_lazyloader(
 
 def main() -> None:
     console = Console()
-    use_live = bool(os.getenv("OPENAI_API_KEY") or os.getenv("AZURE_OPENAI_API_KEY"))
+    use_live = has_live_llm_credentials()
     inspector = run_agent_without_lazyloader(use_live_llm=use_live)
 
     table = Table(title="MAF Travel Agent WITHOUT LazyLoader (Captured Middleware Logs)", show_lines=True)
     table.add_column("Turn", justify="center", style="bold")
-    table.add_column("Prompt", max_width=42)
+    table.add_column("Step", style="cyan")
+    table.add_column("Prompt", max_width=38)
     table.add_column("Tools MAF Sent", justify="right", style="red")
     table.add_column("Schema Tokens", justify="right", style="yellow")
     table.add_column("Message Tokens", justify="right")
     table.add_column("Total Input", justify="right", style="bold")
 
     for r in inspector.reports:
-        snippet = (r.user_prompt[:39] + "...") if len(r.user_prompt) > 39 else r.user_prompt
-        table.add_row(str(r.turn), snippet, str(r.exposed_tool_count), f"{r.schema_tokens:,}", f"{r.message_tokens:,}", f"{r.total_input_tokens:,}")
+        if r.request_stage == "user prompt":
+            snippet = (r.user_prompt[:35] + "...") if len(r.user_prompt) > 35 else r.user_prompt
+        else:
+            snippet = "-> returning tool output to LLM"
+        table.add_row(str(r.turn), r.request_stage, snippet, str(r.exposed_tool_count), f"{r.schema_tokens:,}", f"{r.message_tokens:,}", f"{r.total_input_tokens:,}")
 
     console.print(table)
     console.print(Panel(

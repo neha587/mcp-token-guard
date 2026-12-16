@@ -14,6 +14,7 @@ class RequestPayloadReport:
     agent_name: str
     turn: int
     user_prompt: str
+    request_stage: str
     message_tokens: int
     schema_tokens: int
     total_input_tokens: int
@@ -64,10 +65,14 @@ class PayloadInspector:
         schema_tokens = measure_schema_tokens(norm_tools, model=self.model)
         tool_names = [t.get("function", t).get("name", "unknown") for t in norm_tools]
 
+        last_role = norm_messages[-1].get("role", "user") if norm_messages else "user"
+        request_stage = "tool result" if str(last_role) == "tool" else "user prompt"
+
         report = RequestPayloadReport(
             agent_name=agent_name,
             turn=turn,
             user_prompt=user_prompt,
+            request_stage=request_stage,
             message_tokens=message_tokens,
             schema_tokens=schema_tokens,
             total_input_tokens=message_tokens + schema_tokens,

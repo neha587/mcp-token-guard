@@ -3,9 +3,25 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from agent_framework import BaseChatClient, ChatMiddlewareLayer, ChatResponse, Content, FunctionInvocationLayer, Message
+
+
+def _load_dotenv_if_present() -> None:
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8-sig").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
 
 
 class SimulatedTravelChatClient(FunctionInvocationLayer[Any], ChatMiddlewareLayer[Any], BaseChatClient):
@@ -108,22 +124,28 @@ class SimulatedTravelChatClient(FunctionInvocationLayer[Any], ChatMiddlewareLaye
         ])])
 
 
+def has_live_llm_credentials() -> bool:
+    _load_dotenv_if_present()
+    return bool(
+        os.getenv("AZURE_OPENAI_API_KEY")
+        or os.getenv("OPENAI_API_KEY")
+        or os.getenv("AZURE_OPENAI_BASE_URL")
+    )
+
+
 def create_maf_chat_client(use_lazyloader: bool = False, use_live_llm: bool = False) -> Any:
-    """Return a live OpenAI/Azure Foundry MAF client if credentials exist, else SimulatedTravelChatClient."""
-    if use_live_llm:
-        api_key = os.getenv("AZURE_OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise RuntimeError("Set OPENAI_API_KEY or AZURE_OPENAI_API_KEY to use live LLM mode.")
-        endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
-        deployment = os.getenv("AZURE_OPENAI_DEPLOYMENT") or "gpt-4o"
-        api_version = os.getenv("AZURE_OPENAI_API_VERSION", "2024-10-21")
-        from agent_framework.openai import OpenAIChatClient
-        if endpoint:
-            return OpenAIChatClient(
-                model=deployment,
-                api_key=api_key,
-                azure_endpoint=endpoint,
-                api_version=api_version,
-            )
-        return OpenAIChatClient(model=deployment, api_key=api_key)
-    return SimulatedTravelChatClient(use_lazyloader=use_lazyloader)
+    """Return a live OpenAI/Azure Foundry MAF client if configured, else SimulatedTravelChatClient."""
+    _load_dotenv_if_present()
+    if not use_live_llm:
+        return SimulatedTravelChatClient(use_lazyloader=use_lazyloader)
+
+    from agent_framework.openai import OpenAIChatClient
+
+    model = os.getenv("AZURE_OPENAI_DEPLOYMENT") or "gpt-4o"
+    base_url = os.getenv("AZURE_OPENAI_BASE_URL") or os.getenv("AZURE_OPENAI_ENDPOINT")
+    api_key: Any = os.getenv("AZURE_OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+        api_key = get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default")
+
+    return OpenAIChatClient(model=model, base_url=base_url, api_key=api_key)

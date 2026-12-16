@@ -22,6 +22,7 @@ from lazyloader import PayloadInspector, TokenAuditor  # noqa: E402
 from travel_agent.agent_with_lazyloader import run_agent_with_lazyloader  # noqa: E402
 from travel_agent.agent_without_lazyloader import run_agent_without_lazyloader  # noqa: E402
 from travel_agent.export_tools_manifest import export_manifest  # noqa: E402
+from travel_agent.simulated_chat_client import has_live_llm_credentials  # noqa: E402
 
 
 def run_comparison(use_live_llm: bool = False, budget: int = 2000, input_cost_per_1m: float = 2.50) -> Dict[str, Any]:
@@ -67,7 +68,7 @@ def main() -> None:
     parser.add_argument("--budget", type=int, default=2000, help="CI token budget limit")
     args = parser.parse_args()
 
-    use_live = args.live or bool(os.getenv("OPENAI_API_KEY") or os.getenv("AZURE_OPENAI_API_KEY"))
+    use_live = args.live or has_live_llm_credentials()
     res = run_comparison(use_live_llm=use_live, budget=args.budget)
     rep = res["audit_report"]
 
